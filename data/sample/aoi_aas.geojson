@@ -1,0 +1,33 @@
+{
+  "type": "FeatureCollection",
+  "name": "aoi_aas",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "AOI_1",
+        "name": "AOI 1 - Ås sentrum / Moer",
+        "kommune": "Ås",
+        "kommunenummer": "3218",
+        "epsg": 4326,
+        "bbox_25832": [599800.0, 6614100.0, 601200.0, 6615600.0],
+        "area_m2": 2100000.0,
+        "area_daa": 2100.0,
+        "area_km2": 2.1,
+        "description": "Overgangssone mellom boligbebyggelse (Ås sentrum / Moer), NMBU og fulldyrka jord"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [10.7708742, 59.6530113],
+            [10.795702, 59.6526737],
+            [10.7964221, 59.6661367],
+            [10.7715843, 59.6664744],
+            [10.7708742, 59.6530113]
+          ]
+        ]
+      }
+    }
+  ]
+}
