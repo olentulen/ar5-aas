@@ -16,3 +16,4 @@ __pycache__/
 .tools/
 .micromamba/
 .pgdata/
+reports/
