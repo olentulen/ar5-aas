@@ -443,6 +443,52 @@ def render_candidate_card(cand, chm_src, slope_src, out_path):
     plt.close(fig)
 
 
+def fetch_ar5_feature_info(east, north):
+    """
+    Fetch live FKB-AR5 polygon attributes from NIBIO WMS GetFeatureInfo.
+    Layer: AR5flater from https://wms.nibio.no/cgi-bin/ar5forvaltning2
+    """
+    buf = 10.0
+    bbox_str = f"{east - buf:.1f},{north - buf:.1f},{east + buf:.1f},{north + buf:.1f}"
+    params = {
+        "SERVICE": "WMS",
+        "VERSION": "1.1.1",
+        "REQUEST": "GetFeatureInfo",
+        "LAYERS": "AR5flater",
+        "QUERY_LAYERS": "AR5flater",
+        "SRS": "EPSG:25832",
+        "BBOX": bbox_str,
+        "WIDTH": "101",
+        "HEIGHT": "101",
+        "X": "50",
+        "Y": "50",
+        "INFO_FORMAT": "application/vnd.ogc.gml"
+    }
+    url = f"{WMS_NIBIO_AR5_ADMIN}?{urllib.parse.urlencode(params)}"
+    info = {
+        "artype": "N/A",
+        "artype_beskrivelse": "N/A",
+        "argrunnf": "N/A",
+        "argrunnf_beskrivelse": "N/A",
+        "verifiseringsdato": "N/A",
+        "areal_da": "N/A",
+        "opphav": "N/A",
+    }
+    try:
+        import xml.etree.ElementTree as ET
+        req = urllib.request.Request(url, headers={"User-Agent": "AR5-Screening-QA/1.0"})
+        with urllib.request.urlopen(req, timeout=4) as resp:
+            xml_text = resp.read().decode("utf-8", errors="replace")
+        root = ET.fromstring(xml_text)
+        for elem in root.iter():
+            tag = elem.tag.split("}")[-1]
+            if tag in info and elem.text:
+                info[tag] = elem.text.strip()
+    except Exception:
+        pass
+    return info
+
+
 def generate_html_report(candidates, cards_dir_rel, out_html_path):
     """
     Generate responsive mobile-friendly HTML review report.
@@ -481,6 +527,9 @@ def generate_html_report(candidates, cards_dir_rel, out_html_path):
         priority_class = "badge-priority-high" if priority == "high" else "badge-priority-med"
         detector_class = f"badge-detector-{detector}"
 
+        # Live FKB-AR5 GetFeatureInfo (GML)
+        ar5_live = fetch_ar5_feature_info(east, north)
+
         card_markup = f"""
         <article class="candidate-card" data-detector="{detector}">
           <div class="card-header">
@@ -504,6 +553,16 @@ def generate_html_report(candidates, cards_dir_rel, out_html_path):
             <div class="meta-item">
               <span class="meta-label">Koordinater</span>
               <span class="meta-value">UTM 32: E {east:.1f}, N {north:.1f}<br><small style="color:#38bdf8;">UTM 33 (Kilden): E {east33:.1f}, N {north33:.1f}</small></span>
+            </div>
+            <div class="meta-item full-width" style="background: rgba(14, 165, 233, 0.08); border-left: 3px solid #38bdf8; padding: 8px 12px; border-radius: 4px;">
+              <span class="meta-label" style="color: #38bdf8; font-weight: 600;">Gjeldende FKB-AR5 (Live WMS GetFeatureInfo)</span>
+              <span class="meta-value" style="font-size: 0.85rem; line-height: 1.5;">
+                <b>Arealtype:</b> {ar5_live.get('artype', 'N/A')} ({ar5_live.get('artype_beskrivelse', 'Ukjent')}) &bull; 
+                <b>Grunnforhold:</b> {ar5_live.get('argrunnf', 'N/A')} ({ar5_live.get('argrunnf_beskrivelse', 'Ukjent')}) &bull; 
+                <b>Verifisert:</b> <span style="color:#f59e0b; font-weight:600;">{ar5_live.get('verifiseringsdato', 'N/A')}</span> &bull; 
+                <b>Areal flate:</b> {ar5_live.get('areal_da', 'N/A')} daa &bull; 
+                <b>Opphav:</b> {ar5_live.get('opphav', 'N/A')}
+              </span>
             </div>
             <div class="meta-item full-width">
               <span class="meta-label">Avviksårsak / Skjermingsgrunn</span>
@@ -897,17 +956,23 @@ def load_candidates_sqlite(gpkg_path, shortlist_ids):
 
 def main():
     parser = argparse.ArgumentParser(description="Render candidate cards and mobile HTML review report.")
+    parser.add_argument("--aoi", type=str, default="aoi1", choices=["aoi1", "aoi2"], help="AOI identifier (default: aoi1)")
     parser.add_argument("--limit", type=int, default=None, help="Limit number of cards rendered")
     parser.add_argument("--cand-id", type=str, default=None, help="Render a specific candidate ID only")
     parser.add_argument("--html-only", action="store_true", help="Generate HTML report only without rendering PNG cards")
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parents[1]
-    gpkg_path = project_root / "data" / "processed" / "candidates_aas.gpkg"
-    chm_path = project_root / "data" / "processed" / "chm_aas.tif"
-    slope_path = project_root / "data" / "processed" / "slope_pct_aas.tif"
-
-    reports_dir = project_root / "reports" / "candidate_review"
+    if args.aoi == "aoi2":
+        gpkg_path = project_root / "data" / "processed" / "candidates_aoi2.gpkg"
+        chm_path = project_root / "data" / "processed" / "chm_aoi2.tif"
+        slope_path = project_root / "data" / "processed" / "slope_pct_aoi2.tif"
+        reports_dir = project_root / "reports" / "candidate_review_aoi2"
+    else:
+        gpkg_path = project_root / "data" / "processed" / "candidates_aas.gpkg"
+        chm_path = project_root / "data" / "processed" / "chm_aas.tif"
+        slope_path = project_root / "data" / "processed" / "slope_pct_aas.tif"
+        reports_dir = project_root / "reports" / "candidate_review"
     cards_dir = reports_dir / "cards"
     cards_dir.mkdir(parents=True, exist_ok=True)
     html_path = reports_dir / "index.html"
@@ -947,6 +1012,11 @@ def main():
         target_gdf = gdf[gdf["cand_id"] == args.cand_id].copy()
         if target_gdf.empty:
             sys.exit(f"Error: candidate ID '{args.cand_id}' not found in {gpkg_path}")
+    elif args.aoi == "aoi2":
+        priority_order = {"high": 1, "medium": 2, "low": 3}
+        target_gdf = gdf.copy()
+        target_gdf["p_order"] = target_gdf["priority"].map(priority_order).fillna(4)
+        target_gdf = target_gdf.sort_values(by=["p_order", "area_daa"], ascending=[True, False]).drop(columns=["p_order"])
     else:
         target_gdf = gdf[gdf["cand_id"].isin(SHORTLIST_IDS)].copy()
         sorter = {cid: idx for idx, cid in enumerate(SHORTLIST_IDS)}

@@ -26,8 +26,9 @@
 --                                   artype 21,22,23; < 2000 m² for 30,50,60), excluding
 --                                   boundary-clipped polygons intersecting AOI boundary.
 --   6. AR5-06 (Attribute Matrix)  : Disallowed combinations of AR5 classification codes:
---                                   - artype != 30 requires arskogbon=98 and artreslag=98
 --                                   - artype = 30 requires arskogbon IN (11..15) & artreslag IN (31..39)
+--                                   - artreslag != 98 only permitted on artype IN (23, 30, 60)
+--                                   - arskogbon != 98 only permitted on artype IN (30, 60)
 --                                   - artype IN (11,12,70,81,82,99) requires argrunnf=98
 --                                   - artype = 60 (Myr) requires argrunnf=45
 --                                   - artype IN (21,22,23,30,50) requires argrunnf IN (41..46)
@@ -331,10 +332,18 @@ BEGIN
             'error'::varchar(16),
             t.%2$I::bigint,
             CASE 
-                WHEN t.artype != 30 AND (t.arskogbon != 98 OR t.artreslag != 98) THEN
-                    'Non-forest artype ' || t.artype::text || ' must have arskogbon=98 and artreslag=98, found arskogbon=' || t.arskogbon::text || ', artreslag=' || t.artreslag::text
+                WHEN t.artype NOT IN (11,12,21,22,23,30,50,60,70,81,82,99) THEN
+                    'Invalid or unrecognized artype code ' || t.artype::text
                 WHEN t.artype = 30 AND (t.arskogbon NOT IN (11,12,13,14,15) OR t.artreslag NOT IN (31,32,33,39)) THEN
                     'Forest artype 30 requires arskogbon IN (11..15) and artreslag IN (31,32,33,39), found arskogbon=' || t.arskogbon::text || ', artreslag=' || t.artreslag::text
+                WHEN t.artype NOT IN (30, 60) AND t.arskogbon != 98 THEN
+                    'artype ' || t.artype::text || ' does not permit arskogbon (must be 98), found arskogbon=' || t.arskogbon::text
+                WHEN t.artype = 60 AND t.arskogbon NOT IN (11,12,13,14,15,98) THEN
+                    'Myr artype 60 permits arskogbon IN (11..15, 98), found arskogbon=' || t.arskogbon::text
+                WHEN t.artype NOT IN (23, 30, 60) AND t.artreslag != 98 THEN
+                    'artype ' || t.artype::text || ' does not permit artreslag (must be 98), found artreslag=' || t.artreslag::text
+                WHEN t.artype IN (23, 60) AND t.artreslag NOT IN (31,32,33,39,98) THEN
+                    'artype ' || t.artype::text || ' permits artreslag IN (31,32,33,39, 98), found artreslag=' || t.artreslag::text
                 WHEN t.artype IN (11,12,70,81,82,99) AND t.argrunnf != 98 THEN
                     'artype ' || t.artype::text || ' requires argrunnf=98 (Ikke relevant), found argrunnf=' || t.argrunnf::text
                 WHEN t.artype = 60 AND t.argrunnf != 45 THEN
@@ -342,7 +351,7 @@ BEGIN
                 WHEN t.artype IN (21,22,23,30,50) AND t.argrunnf NOT IN (41,42,43,44,45,46) THEN
                     'artype ' || t.artype::text || ' requires argrunnf IN (41..46), found argrunnf=' || t.argrunnf::text
                 ELSE
-                    'Invalid or unrecognized artype code ' || t.artype::text
+                    'Attribute matrix violation for artype ' || t.artype::text
             END,
             CASE 
                 WHEN t.%3$I IS NOT NULL AND NOT ST_IsEmpty(t.%3$I) AND ST_IsValid(t.%3$I) 
@@ -351,12 +360,15 @@ BEGIN
             END,
             t.%3$I
         FROM %1$s t
-        WHERE (t.artype != 30 AND (t.arskogbon != 98 OR t.artreslag != 98))
+        WHERE (t.artype NOT IN (11,12,21,22,23,30,50,60,70,81,82,99))
            OR (t.artype = 30 AND (t.arskogbon NOT IN (11,12,13,14,15) OR t.artreslag NOT IN (31,32,33,39)))
+           OR (t.artype NOT IN (30, 60) AND t.arskogbon != 98)
+           OR (t.artype = 60 AND t.arskogbon NOT IN (11,12,13,14,15,98))
+           OR (t.artype NOT IN (23, 30, 60) AND t.artreslag != 98)
+           OR (t.artype IN (23, 60) AND t.artreslag NOT IN (31,32,33,39,98))
            OR (t.artype IN (11,12,70,81,82,99) AND t.argrunnf != 98)
            OR (t.artype = 60 AND t.argrunnf != 45)
            OR (t.artype IN (21,22,23,30,50) AND t.argrunnf NOT IN (41,42,43,44,45,46))
-           OR (t.artype NOT IN (11,12,21,22,23,30,50,60,70,81,82,99))
     $sql$, target_table, col_id, col_geom);
 
     -- =========================================================================

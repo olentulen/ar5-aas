@@ -9,6 +9,7 @@ Process elevation models (DTM1 and DOM1) for AOI 1 (Ås sentrum / Moer):
 4. Output summary statistics.
 """
 
+import argparse
 from pathlib import Path
 import sys
 import numpy as np
@@ -77,21 +78,36 @@ def compute_zonal_stats(polygons, data_arr, transform, nodata=-9999.0):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Process elevation models for CHM and slope")
+    parser.add_argument("--aoi", type=str, default="aoi1", choices=["aoi1", "aoi2"], help="AOI identifier (default: aoi1)")
+    args = parser.parse_args()
+
     project_root = Path(__file__).resolve().parents[1]
     raw_dir = project_root / "data" / "raw"
     processed_dir = project_root / "data" / "processed"
     processed_dir.mkdir(parents=True, exist_ok=True)
 
-    dtm_path = raw_dir / "dtm1_aas.tif"
-    dom_path = raw_dir / "dom1_aas.tif"
-    chm_path = processed_dir / "chm_aas.tif"
-    slope_path = processed_dir / "slope_pct_aas.tif"
-    clusters_path = processed_dir / "chm_clusters.gpkg"
+    if args.aoi == "aoi2":
+        dtm_path = raw_dir / "dtm1_aoi2.tif"
+        if not dtm_path.exists():
+            dtm_path = raw_dir / "dtm1_aas_aoi2.tif"
+        dom_path = raw_dir / "dom1_aoi2.tif"
+        if not dom_path.exists():
+            dom_path = raw_dir / "dom1_aas_aoi2.tif"
+        chm_path = processed_dir / "chm_aoi2.tif"
+        slope_path = processed_dir / "slope_pct_aoi2.tif"
+        clusters_path = processed_dir / "chm_clusters_aoi2.gpkg"
+    else:
+        dtm_path = raw_dir / "dtm1_aas.tif"
+        dom_path = raw_dir / "dom1_aas.tif"
+        chm_path = processed_dir / "chm_aas.tif"
+        slope_path = processed_dir / "slope_pct_aas.tif"
+        clusters_path = processed_dir / "chm_clusters.gpkg"
 
     if not dtm_path.exists() or not dom_path.exists():
-        sys.exit(f"Error: input files not found in {raw_dir}")
+        sys.exit(f"Error: input files not found for {args.aoi} in {raw_dir}: {dtm_path.name}, {dom_path.name}")
 
-    print("=== 1. Reading DTM1 and DOM1 ===")
+    print(f"=== 1. Reading DTM1 and DOM1 for {args.aoi.upper()} ===")
     with rasterio.open(dtm_path) as src_dtm, rasterio.open(dom_path) as src_dom:
         profile = src_dtm.profile.copy()
         dtm = src_dtm.read(1)
@@ -209,7 +225,8 @@ def main():
     total_area_daa = float(gdf["area_daa"].sum())
     mean_area_m2 = float(gdf["area_m2"].mean())
     max_height = float(gdf["chm_max"].max())
-    print(f"Total cluster area: {total_area_daa:.2f} daa ({total_area_daa / 2100.0 * 100:.1f}% of AOI 1)")
+    total_grid_daa = total_pixels / 1000.0
+    print(f"Total cluster area: {total_area_daa:.2f} daa ({total_area_daa / total_grid_daa * 100:.1f}% of {args.aoi.upper()})")
     print(f"Mean cluster area: {mean_area_m2:.1f} m²")
     print(f"Max cluster height: {max_height:.2f} m")
     print("\nDone.")

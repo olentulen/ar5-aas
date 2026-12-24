@@ -76,12 +76,12 @@ VALUES
     (1, 30, 12, 31, 41, '2026-05-15', '2026-06-01', 'nibio', 'sOrto', 'North-west productive spruce forest',
      ST_SetSRID(ST_MakeEnvelope(600000.0, 6614700.0, 600300.0, 6614900.0), 25832)),
 
-    -- Polygon 2: North-East Mire (artype 60 Myr, bon 98, treslag 98, grunnf 45) - Area: 60,000 m²
-    (2, 60, 98, 98, 45, '2026-05-15', '2026-06-01', 'nibio', 'sOrto', 'North-east ombrotrophic mire',
+    -- Polygon 2: North-East Wooded Mire (artype 60, bon 14, treslag 32, grunnf 45) - Area: 60,000 m² (FKB-AR5 5.1 permitted wooded mire)
+    (2, 60, 14, 32, 45, '2026-05-15', '2026-06-01', 'nibio', 'sOrto', 'North-east wooded ombrotrophic mire (trebevokst myr: bon=14, treslag=32, grunnf=45)',
      ST_SetSRID(ST_MakeEnvelope(600300.0, 6614700.0, 600600.0, 6614900.0), 25832)),
 
-    -- Polygon 3: Mid-West Surface Cultivated Pasture (artype 23, bon 98, treslag 98, grunnf 42) - Area: 30,000 m²
-    (3, 23, 98, 98, 42, '2026-05-15', '2026-06-01', 'komm', 'sFelt', 'Mid-west cultivated pasture (innmarksbeite)',
+    -- Polygon 3: Mid-West Wooded Pasture (artype 23, bon 98, treslag 31, grunnf 42) - Area: 30,000 m² (FKB-AR5 5.1 permitted wooded pasture)
+    (3, 23, 98, 31, 42, '2026-05-15', '2026-06-01', 'komm', 'sFelt', 'Mid-west wooded cultivated pasture (trebesatt innmarksbeite: bon=98, treslag=31, grunnf=42)',
      ST_SetSRID(ST_MakeEnvelope(600000.0, 6614550.0, 600200.0, 6614700.0), 25832)),
 
     -- Polygon 4: Mid-Center Arable Land (artype 21, bon 98, treslag 98, grunnf 43) - Area: 37,500 m²
